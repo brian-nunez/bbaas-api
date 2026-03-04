@@ -51,6 +51,17 @@ if err != nil {
 }
 
 fmt.Println(replayed.Replay.ExecutedActions)
+
+live, err := client.CreateLiveSession(ctx, bbaas.CreateLiveSessionRequest{
+    BrowserID:   spawned.Browser.ID,
+    StartURL:    "https://a11y.b8z.me",
+    RedirectURL: "https://app.example.com/api/ingest",
+})
+if err != nil {
+    panic(err)
+}
+
+fmt.Println(live.LiveURL)
 ```
 
 ## Methods
@@ -67,6 +78,7 @@ fmt.Println(replayed.Replay.ExecutedActions)
 - `GetRecording`
 - `ExportRecordingByID`
 - `ReplayRecording`
+- `CreateLiveSession`
 
 ## Auth
 

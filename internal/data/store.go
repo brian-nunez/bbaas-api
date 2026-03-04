@@ -93,6 +93,30 @@ type BrowserRecordingMetadataRecord struct {
 	UpdatedAt         time.Time
 }
 
+type BrowserLiveSessionRecord struct {
+	ID                    string
+	SessionID             string
+	ApplicationID         string
+	ExternalBrowserID     string
+	StartURL              string
+	RedirectURL           string
+	RecordingID           string
+	Status                string
+	RedactionMode         string
+	IncludeScroll         bool
+	IncludeKeys           bool
+	CreatedAt             time.Time
+	DecisionAt            time.Time
+	ExpiresAt             time.Time
+	StartedAt             *time.Time
+	SubmittedAt           *time.Time
+	CompletedAt           *time.Time
+	ReplayExecutedActions *int
+	ReplayFailedActions   *int
+	ReplayError           string
+	LastError             string
+}
+
 func (s *Store) CreateUser(ctx context.Context, record UserRecord) error {
 	_, err := s.db.ExecContext(
 		ctx,
@@ -808,6 +832,120 @@ func (s *Store) GetBrowserRecordingMetadataByRecordingID(ctx context.Context, ap
 	return record, true, nil
 }
 
+func (s *Store) CreateBrowserLiveSession(ctx context.Context, record BrowserLiveSessionRecord) error {
+	_, err := s.db.ExecContext(
+		ctx,
+		`INSERT INTO browser_live_sessions (
+			id, session_id, application_id, external_browser_id, start_url, redirect_url, recording_id,
+			status, redaction_mode, include_scroll, include_keys, created_at, decision_at, expires_at,
+			started_at, submitted_at, completed_at, replay_executed_actions, replay_failed_actions, replay_error, last_error
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
+		record.ID,
+		record.SessionID,
+		record.ApplicationID,
+		record.ExternalBrowserID,
+		nullableString(record.StartURL),
+		record.RedirectURL,
+		nullableString(record.RecordingID),
+		record.Status,
+		record.RedactionMode,
+		boolToInt(record.IncludeScroll),
+		boolToInt(record.IncludeKeys),
+		record.CreatedAt,
+		record.DecisionAt,
+		record.ExpiresAt,
+		record.StartedAt,
+		record.SubmittedAt,
+		record.CompletedAt,
+		nullableInt(record.ReplayExecutedActions),
+		nullableInt(record.ReplayFailedActions),
+		nullableString(record.ReplayError),
+		nullableString(record.LastError),
+	)
+	if err != nil {
+		return fmt.Errorf("insert browser live session: %w", err)
+	}
+
+	return nil
+}
+
+func (s *Store) UpdateBrowserLiveSession(ctx context.Context, record BrowserLiveSessionRecord) error {
+	_, err := s.db.ExecContext(
+		ctx,
+		`UPDATE browser_live_sessions
+		 SET
+			application_id = $1,
+			external_browser_id = $2,
+			start_url = $3,
+			redirect_url = $4,
+			recording_id = $5,
+			status = $6,
+			redaction_mode = $7,
+			include_scroll = $8,
+			include_keys = $9,
+			created_at = $10,
+			decision_at = $11,
+			expires_at = $12,
+			started_at = $13,
+			submitted_at = $14,
+			completed_at = $15,
+			replay_executed_actions = $16,
+			replay_failed_actions = $17,
+			replay_error = $18,
+			last_error = $19
+		WHERE session_id = $20`,
+		record.ApplicationID,
+		record.ExternalBrowserID,
+		nullableString(record.StartURL),
+		record.RedirectURL,
+		nullableString(record.RecordingID),
+		record.Status,
+		record.RedactionMode,
+		boolToInt(record.IncludeScroll),
+		boolToInt(record.IncludeKeys),
+		record.CreatedAt,
+		record.DecisionAt,
+		record.ExpiresAt,
+		record.StartedAt,
+		record.SubmittedAt,
+		record.CompletedAt,
+		nullableInt(record.ReplayExecutedActions),
+		nullableInt(record.ReplayFailedActions),
+		nullableString(record.ReplayError),
+		nullableString(record.LastError),
+		record.SessionID,
+	)
+	if err != nil {
+		return fmt.Errorf("update browser live session: %w", err)
+	}
+
+	return nil
+}
+
+func (s *Store) GetBrowserLiveSessionBySessionID(ctx context.Context, sessionID string) (BrowserLiveSessionRecord, bool, error) {
+	row := s.db.QueryRowContext(
+		ctx,
+		`SELECT
+			id, session_id, application_id, external_browser_id, start_url, redirect_url, recording_id,
+			status, redaction_mode, include_scroll, include_keys, created_at, decision_at, expires_at,
+			started_at, submitted_at, completed_at, replay_executed_actions, replay_failed_actions, replay_error, last_error
+		 FROM browser_live_sessions
+		 WHERE session_id = $1`,
+		sessionID,
+	)
+
+	record, err := scanBrowserLiveSession(row)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return BrowserLiveSessionRecord{}, false, nil
+		}
+
+		return BrowserLiveSessionRecord{}, false, fmt.Errorf("query browser live session by session id: %w", err)
+	}
+
+	return record, true, nil
+}
+
 type scanner interface {
 	Scan(dest ...any) error
 }
@@ -910,6 +1048,70 @@ func scanBrowserRecordingMetadata(scanTarget scanner) (BrowserRecordingMetadataR
 	return record, nil
 }
 
+func scanBrowserLiveSession(scanTarget scanner) (BrowserLiveSessionRecord, error) {
+	var record BrowserLiveSessionRecord
+	var startURL sql.NullString
+	var recordingID sql.NullString
+	var includeScroll int
+	var includeKeys int
+	var startedAt sql.NullTime
+	var submittedAt sql.NullTime
+	var completedAt sql.NullTime
+	var replayExecutedActions sql.NullInt64
+	var replayFailedActions sql.NullInt64
+	var replayError sql.NullString
+	var lastError sql.NullString
+
+	err := scanTarget.Scan(
+		&record.ID,
+		&record.SessionID,
+		&record.ApplicationID,
+		&record.ExternalBrowserID,
+		&startURL,
+		&record.RedirectURL,
+		&recordingID,
+		&record.Status,
+		&record.RedactionMode,
+		&includeScroll,
+		&includeKeys,
+		&record.CreatedAt,
+		&record.DecisionAt,
+		&record.ExpiresAt,
+		&startedAt,
+		&submittedAt,
+		&completedAt,
+		&replayExecutedActions,
+		&replayFailedActions,
+		&replayError,
+		&lastError,
+	)
+	if err != nil {
+		return BrowserLiveSessionRecord{}, fmt.Errorf("scan browser live session: %w", err)
+	}
+
+	if startURL.Valid {
+		record.StartURL = startURL.String
+	}
+	if recordingID.Valid {
+		record.RecordingID = recordingID.String
+	}
+	record.IncludeScroll = includeScroll != 0
+	record.IncludeKeys = includeKeys != 0
+	record.StartedAt = nullableTimePtr(startedAt)
+	record.SubmittedAt = nullableTimePtr(submittedAt)
+	record.CompletedAt = nullableTimePtr(completedAt)
+	record.ReplayExecutedActions = nullableIntPtr(replayExecutedActions)
+	record.ReplayFailedActions = nullableIntPtr(replayFailedActions)
+	if replayError.Valid {
+		record.ReplayError = replayError.String
+	}
+	if lastError.Valid {
+		record.LastError = lastError.String
+	}
+
+	return record, nil
+}
+
 func nullableTimePtr(value sql.NullTime) *time.Time {
 	if !value.Valid {
 		return nil
@@ -917,6 +1119,15 @@ func nullableTimePtr(value sql.NullTime) *time.Time {
 
 	timeValue := value.Time
 	return &timeValue
+}
+
+func nullableIntPtr(value sql.NullInt64) *int {
+	if !value.Valid {
+		return nil
+	}
+
+	intValue := int(value.Int64)
+	return &intValue
 }
 
 func nullableString(value string) any {

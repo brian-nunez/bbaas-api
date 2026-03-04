@@ -59,6 +59,14 @@ Base path: `/api/v1`
 - `GET /recordings/:rid` (auth): get recording by recording ID
 - `GET /recordings/:rid/export` (auth): export by recording ID
 - `POST /recordings/:rid/replay` (auth): replay by recording ID into target browser
+- `POST /browsers/live/sessions` (auth): create a temporary live recording session and receive a public `liveUrl`
+- `GET /browsers/live` (public): browser interaction page used by end users (recording starts on load)
+- `GET /browsers/live/state` (public): get live session state by `sessionId`
+- `GET /browsers/live/frame` (public): get latest browser frame by `sessionId`
+- `POST /browsers/live/input` (public): send click/type/scroll/key input by `sessionId`
+- `POST /browsers/live/submit` (public): stop recording for the session
+- `POST /browsers/live/replay` (public): replay recording in a fresh browser
+- `POST /browsers/live/decision` (public): accept/decline and receive redirect URL with query params
 
 Authentication:
 - `Authorization: Bearer <api_token>` or `X-API-Key: <api_token>`
@@ -71,6 +79,23 @@ curl -X POST "http://localhost:8080/api/v1/browsers/brw_123/recordings" \
   -H "Content-Type: application/json" \
   -d '{"redactionMode":"maskInputs","includeScroll":true,"includeKeys":true}'
 ```
+
+Live session init example:
+
+```bash
+curl -X POST "http://localhost:8080/api/v1/browsers/live/sessions" \
+  -H "Authorization: Bearer bka_..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "browserId": "brw_123",
+    "startUrl": "https://a11y.b8z.me",
+    "redirectUrl": "https://app.example.com/api/ingest",
+    "redactionMode": "maskInputs"
+  }'
+```
+
+The response includes `liveUrl`, for example:
+`http://localhost:8080/api/v1/browsers/live?browserId=brw_123&sessionId=lvs_...&redirect=https%3A%2F%2Fapp.example.com%2Fapi%2Fingest`.
 
 Web UI flows:
 - `GET /register`, `POST /register`

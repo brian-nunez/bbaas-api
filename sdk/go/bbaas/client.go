@@ -191,6 +191,15 @@ func (c *Client) ReplayRecording(ctx context.Context, recordingID string, reques
 	return response, nil
 }
 
+func (c *Client) CreateLiveSession(ctx context.Context, request CreateLiveSessionRequest) (CreateLiveSessionResponse, error) {
+	var response CreateLiveSessionResponse
+	if err := c.do(ctx, http.MethodPost, "/api/v1/browsers/live/sessions", request, true, http.StatusCreated, &response); err != nil {
+		return CreateLiveSessionResponse{}, err
+	}
+
+	return response, nil
+}
+
 func (c *Client) do(ctx context.Context, method string, resourcePath string, requestBody any, requiresAuth bool, expectedStatus int, output any) error {
 	var body io.Reader
 	if requestBody != nil {

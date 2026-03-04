@@ -11,6 +11,7 @@ import (
 	"github.com/brian-nunez/bbaas-api/internal/dashboard"
 	"github.com/brian-nunez/bbaas-api/internal/data"
 	v1 "github.com/brian-nunez/bbaas-api/internal/handlers/v1"
+	"github.com/brian-nunez/bbaas-api/internal/live"
 	"github.com/brian-nunez/bbaas-api/internal/users"
 	"github.com/labstack/echo/v4"
 )
@@ -79,6 +80,7 @@ func Bootstrap(config BootstrapConfig) (Server, error) {
 
 	apiAuthorizer := authorization.NewAPIAuthorizer()
 	browserService := browsers.NewService(browserManagerClient, store, apiAuthorizer, config.CDPPublicBaseURL)
+	liveService := live.NewService(store, browserManagerClient, apiAuthorizer)
 
 	echoServer := New().
 		WithStaticAssets(config.StaticDirectories).
@@ -90,6 +92,7 @@ func Bootstrap(config BootstrapConfig) (Server, error) {
 				ApplicationsService: applicationsService,
 				BrowserService:      browserService,
 				DashboardService:    dashboardService,
+				LiveService:         liveService,
 			})
 		}).
 		WithNotFound().

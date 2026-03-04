@@ -5,6 +5,7 @@ import (
 	"github.com/brian-nunez/bbaas-api/internal/browsers"
 	"github.com/brian-nunez/bbaas-api/internal/dashboard"
 	uihandlers "github.com/brian-nunez/bbaas-api/internal/handlers/v1/ui"
+	"github.com/brian-nunez/bbaas-api/internal/live"
 	"github.com/brian-nunez/bbaas-api/internal/users"
 	"github.com/labstack/echo/v4"
 )
@@ -14,6 +15,7 @@ type Dependencies struct {
 	ApplicationsService *applications.Service
 	BrowserService      *browsers.Service
 	DashboardService    *dashboard.Service
+	LiveService         *live.Service
 }
 
 func RegisterRoutes(e *echo.Echo, dependencies Dependencies) {
@@ -26,6 +28,7 @@ func RegisterRoutes(e *echo.Echo, dependencies Dependencies) {
 	)
 
 	browsersHandler := NewBrowsersHandler(dependencies.BrowserService)
+	liveHandler := NewLiveHandler(dependencies.LiveService)
 	apiKeyMiddleware := APIKeyAuthMiddleware(dependencies.ApplicationsService)
 
 	e.GET("/", uiHandler.Home)
@@ -42,6 +45,14 @@ func RegisterRoutes(e *echo.Echo, dependencies Dependencies) {
 
 	v1Group := e.Group("/api/v1")
 	v1Group.GET("/health", HealthHandler)
+	v1Group.POST("/browsers/live/sessions", liveHandler.CreateSession, apiKeyMiddleware)
+	v1Group.GET("/browsers/live", liveHandler.ShowPage)
+	v1Group.GET("/browsers/live/state", liveHandler.State)
+	v1Group.GET("/browsers/live/frame", liveHandler.Frame)
+	v1Group.POST("/browsers/live/input", liveHandler.Input)
+	v1Group.POST("/browsers/live/submit", liveHandler.Submit)
+	v1Group.POST("/browsers/live/replay", liveHandler.Replay)
+	v1Group.POST("/browsers/live/decision", liveHandler.Decide)
 
 	browsersGroup := v1Group.Group("/browsers", apiKeyMiddleware)
 	browsersGroup.POST("", browsersHandler.SpawnBrowser)

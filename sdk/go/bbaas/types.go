@@ -78,3 +78,39 @@ type ReplayRecordingResult struct {
 type ReplayRecordingResponse struct {
 	Replay ReplayRecordingResult `json:"replay"`
 }
+
+type CreateLiveSessionRequest struct {
+	BrowserID     string `json:"browserId"`
+	StartURL      string `json:"startUrl,omitempty"`
+	RedirectURL   string `json:"redirectUrl"`
+	RedactionMode string `json:"redactionMode,omitempty"`
+	IncludeScroll *bool  `json:"includeScroll,omitempty"`
+	IncludeKeys   *bool  `json:"includeKeys,omitempty"`
+}
+
+type LiveSession struct {
+	SessionID             string     `json:"sessionId"`
+	BrowserID             string     `json:"browserId"`
+	StartURL              string     `json:"startUrl,omitempty"`
+	RedirectURL           string     `json:"redirectUrl"`
+	RecordingID           string     `json:"recordingId,omitempty"`
+	Status                string     `json:"status"`
+	RedactionMode         string     `json:"redactionMode"`
+	IncludeScroll         bool       `json:"includeScroll"`
+	IncludeKeys           bool       `json:"includeKeys"`
+	CreatedAt             time.Time  `json:"createdAt"`
+	DecisionAt            time.Time  `json:"decisionAt"`
+	ExpiresAt             time.Time  `json:"expiresAt"`
+	StartedAt             *time.Time `json:"startedAt,omitempty"`
+	SubmittedAt           *time.Time `json:"submittedAt,omitempty"`
+	CompletedAt           *time.Time `json:"completedAt,omitempty"`
+	ReplayExecutedActions *int       `json:"replayExecutedActions,omitempty"`
+	ReplayFailedActions   *int       `json:"replayFailedActions,omitempty"`
+	ReplayError           string     `json:"replayError,omitempty"`
+	LastError             string     `json:"lastError,omitempty"`
+}
+
+type CreateLiveSessionResponse struct {
+	LiveSession LiveSession `json:"liveSession"`
+	LiveURL     string      `json:"liveUrl"`
+}

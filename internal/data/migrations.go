@@ -82,6 +82,32 @@ var schemaMigrations = []string{
 		UNIQUE(application_id, external_browser_id, recording_id),
 		CHECK(status IN ('recording', 'stopped'))
 	)`,
+	`CREATE TABLE IF NOT EXISTS browser_live_sessions (
+		id TEXT PRIMARY KEY,
+		session_id TEXT NOT NULL UNIQUE,
+		application_id TEXT NOT NULL,
+		external_browser_id TEXT NOT NULL,
+		start_url TEXT,
+		redirect_url TEXT NOT NULL,
+		recording_id TEXT,
+		status TEXT NOT NULL,
+		redaction_mode TEXT NOT NULL,
+		include_scroll INTEGER NOT NULL,
+		include_keys INTEGER NOT NULL,
+		created_at TIMESTAMP NOT NULL,
+		decision_at TIMESTAMP NOT NULL,
+		expires_at TIMESTAMP NOT NULL,
+		started_at TIMESTAMP,
+		submitted_at TIMESTAMP,
+		completed_at TIMESTAMP,
+		replay_executed_actions INTEGER,
+		replay_failed_actions INTEGER,
+		replay_error TEXT,
+		last_error TEXT,
+		FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE,
+		FOREIGN KEY (external_browser_id) REFERENCES browser_sessions(external_browser_id) ON DELETE CASCADE,
+		CHECK(status IN ('pending', 'recording', 'submitted', 'accepted', 'declined', 'expired'))
+	)`,
 	`CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id)`,
 	`CREATE INDEX IF NOT EXISTS idx_sessions_token_hash ON sessions(token_hash)`,
 	`CREATE INDEX IF NOT EXISTS idx_applications_owner_user_id ON applications(owner_user_id)`,
@@ -91,6 +117,9 @@ var schemaMigrations = []string{
 	`CREATE INDEX IF NOT EXISTS idx_browser_sessions_status ON browser_sessions(status)`,
 	`CREATE INDEX IF NOT EXISTS idx_browser_recordings_application_browser ON browser_recordings(application_id, external_browser_id)`,
 	`CREATE INDEX IF NOT EXISTS idx_browser_recordings_recording_id ON browser_recordings(recording_id)`,
+	`CREATE INDEX IF NOT EXISTS idx_browser_live_sessions_application_id ON browser_live_sessions(application_id)`,
+	`CREATE INDEX IF NOT EXISTS idx_browser_live_sessions_external_browser_id ON browser_live_sessions(external_browser_id)`,
+	`CREATE INDEX IF NOT EXISTS idx_browser_live_sessions_session_id ON browser_live_sessions(session_id)`,
 }
 
 func RunMigrations(ctx context.Context, db *sql.DB) error {

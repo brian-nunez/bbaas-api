@@ -74,6 +74,8 @@ func TestClientRecordingEndpoints(t *testing.T) {
 			return jsonResponse(http.StatusOK, `{"recording":{"id":"rec_1","status":"stopped"},"actions":[]}`), nil
 		case request.Method == http.MethodPost && request.URL.Path == "/api/v1/recordings/rec_1/replay":
 			return jsonResponse(http.StatusOK, `{"replay":{"recordingId":"rec_1","browserId":"brw_target","executedActions":8,"failedActions":0}}`), nil
+		case request.Method == http.MethodPost && request.URL.Path == "/api/v1/browsers/live/sessions":
+			return jsonResponse(http.StatusCreated, `{"liveSession":{"sessionId":"lvs_1","browserId":"brw_1","status":"pending"},"liveUrl":"https://api.example.com/api/v1/browsers/live?browserId=brw_1&sessionId=lvs_1"}`), nil
 		default:
 			return jsonResponse(http.StatusNotFound, `{}`), nil
 		}
@@ -140,6 +142,21 @@ func TestClientRecordingEndpoints(t *testing.T) {
 	}
 	if replayResponse.Replay.ExecutedActions != 8 {
 		t.Fatalf("expected 8 executed actions, got %d", replayResponse.Replay.ExecutedActions)
+	}
+
+	liveSession, err := client.CreateLiveSession(context.Background(), CreateLiveSessionRequest{
+		BrowserID:   "brw_1",
+		StartURL:    "https://a11y.b8z.me",
+		RedirectURL: "https://app.example.com/api/ingest",
+	})
+	if err != nil {
+		t.Fatalf("create live session: %v", err)
+	}
+	if liveSession.LiveSession.SessionID != "lvs_1" {
+		t.Fatalf("expected session id lvs_1, got %q", liveSession.LiveSession.SessionID)
+	}
+	if liveSession.LiveURL == "" {
+		t.Fatalf("expected non-empty live URL")
 	}
 }
 
