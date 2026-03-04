@@ -10,7 +10,6 @@ import (
 	"net/url"
 	"path"
 	"strings"
-	"time"
 )
 
 type Option func(*Client)
@@ -63,10 +62,8 @@ func NewClient(baseURL string, options ...Option) (*Client, error) {
 	}
 
 	client := &Client{
-		baseURL: parsedURL,
-		httpClient: &http.Client{
-			Timeout: 20 * time.Second,
-		},
+		baseURL:    parsedURL,
+		httpClient: &http.Client{},
 	}
 
 	for _, option := range options {
@@ -127,6 +124,71 @@ func (c *Client) KeepAliveBrowser(ctx context.Context, browserID string) (Browse
 
 func (c *Client) CloseBrowser(ctx context.Context, browserID string) error {
 	return c.do(ctx, http.MethodDelete, path.Join("/api/v1/browsers", browserID), nil, true, http.StatusOK, nil)
+}
+
+func (c *Client) StartRecording(ctx context.Context, browserID string, request StartRecordingRequest) (StartRecordingResponse, error) {
+	var response StartRecordingResponse
+	if err := c.do(ctx, http.MethodPost, path.Join("/api/v1/browsers", browserID, "recordings"), request, true, http.StatusCreated, &response); err != nil {
+		return StartRecordingResponse{}, err
+	}
+
+	return response, nil
+}
+
+func (c *Client) StopRecording(ctx context.Context, browserID string, recordingID string) (StopRecordingResponse, error) {
+	var response StopRecordingResponse
+	if err := c.do(ctx, http.MethodPost, path.Join("/api/v1/browsers", browserID, "recordings", recordingID, "stop"), nil, true, http.StatusOK, &response); err != nil {
+		return StopRecordingResponse{}, err
+	}
+
+	return response, nil
+}
+
+func (c *Client) ListRecordings(ctx context.Context, browserID string) ([]Recording, error) {
+	var response ListRecordingsResponse
+	if err := c.do(ctx, http.MethodGet, path.Join("/api/v1/browsers", browserID, "recordings"), nil, true, http.StatusOK, &response); err != nil {
+		return nil, err
+	}
+
+	return response.Recordings, nil
+}
+
+func (c *Client) ExportRecording(ctx context.Context, browserID string, recordingID string) (RecordingExport, error) {
+	var response RecordingExport
+	if err := c.do(ctx, http.MethodGet, path.Join("/api/v1/browsers", browserID, "recordings", recordingID, "export"), nil, true, http.StatusOK, &response); err != nil {
+		return RecordingExport{}, err
+	}
+
+	return response, nil
+}
+
+func (c *Client) GetRecording(ctx context.Context, recordingID string) (Recording, error) {
+	var response struct {
+		Recording Recording `json:"recording"`
+	}
+	if err := c.do(ctx, http.MethodGet, path.Join("/api/v1/recordings", recordingID), nil, true, http.StatusOK, &response); err != nil {
+		return Recording{}, err
+	}
+
+	return response.Recording, nil
+}
+
+func (c *Client) ExportRecordingByID(ctx context.Context, recordingID string) (RecordingExport, error) {
+	var response RecordingExport
+	if err := c.do(ctx, http.MethodGet, path.Join("/api/v1/recordings", recordingID, "export"), nil, true, http.StatusOK, &response); err != nil {
+		return RecordingExport{}, err
+	}
+
+	return response, nil
+}
+
+func (c *Client) ReplayRecording(ctx context.Context, recordingID string, request ReplayRecordingRequest) (ReplayRecordingResponse, error) {
+	var response ReplayRecordingResponse
+	if err := c.do(ctx, http.MethodPost, path.Join("/api/v1/recordings", recordingID, "replay"), request, true, http.StatusOK, &response); err != nil {
+		return ReplayRecordingResponse{}, err
+	}
+
+	return response, nil
 }
 
 func (c *Client) do(ctx context.Context, method string, resourcePath string, requestBody any, requiresAuth bool, expectedStatus int, output any) error {

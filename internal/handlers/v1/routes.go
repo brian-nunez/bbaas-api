@@ -49,4 +49,13 @@ func RegisterRoutes(e *echo.Echo, dependencies Dependencies) {
 	browsersGroup.GET("/:id", browsersHandler.GetBrowser)
 	browsersGroup.POST("/:id/keepalive", browsersHandler.KeepAliveBrowser)
 	browsersGroup.DELETE("/:id", browsersHandler.CloseBrowser)
+	browsersGroup.POST("/:id/recordings", browsersHandler.StartRecording)
+	browsersGroup.POST("/:id/recordings/:rid/stop", browsersHandler.StopRecording)
+	browsersGroup.GET("/:id/recordings", browsersHandler.ListRecordings)
+	browsersGroup.GET("/:id/recordings/:rid/export", browsersHandler.ExportRecording)
+
+	recordingsGroup := v1Group.Group("/recordings", apiKeyMiddleware)
+	recordingsGroup.GET("/:rid", browsersHandler.GetRecordingByID)
+	recordingsGroup.GET("/:rid/export", browsersHandler.ExportRecordingByID)
+	recordingsGroup.POST("/:rid/replay", browsersHandler.ReplayRecordingByID)
 }

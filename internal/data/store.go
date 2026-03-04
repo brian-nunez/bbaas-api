@@ -80,6 +80,19 @@ type BrowserSessionRecord struct {
 	ClosedAt          *time.Time
 }
 
+type BrowserRecordingMetadataRecord struct {
+	ID                string
+	ApplicationID     string
+	ExternalBrowserID string
+	RecordingID       string
+	Status            string
+	ActionCount       int
+	CreatedAt         time.Time
+	StartedAt         time.Time
+	StoppedAt         *time.Time
+	UpdatedAt         time.Time
+}
+
 func (s *Store) CreateUser(ctx context.Context, record UserRecord) error {
 	_, err := s.db.ExecContext(
 		ctx,
@@ -680,6 +693,121 @@ func (s *Store) GetBrowserSessionByExternalID(ctx context.Context, applicationID
 	return record, true, nil
 }
 
+func (s *Store) UpsertBrowserRecordingMetadata(ctx context.Context, record BrowserRecordingMetadataRecord) error {
+	_, err := s.db.ExecContext(
+		ctx,
+		`INSERT INTO browser_recordings (
+			id, application_id, external_browser_id, recording_id, status, action_count,
+			created_at, started_at, stopped_at, updated_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		ON CONFLICT(application_id, external_browser_id, recording_id) DO UPDATE SET
+			status = excluded.status,
+			action_count = excluded.action_count,
+			started_at = excluded.started_at,
+			stopped_at = excluded.stopped_at,
+			updated_at = excluded.updated_at`,
+		record.ID,
+		record.ApplicationID,
+		record.ExternalBrowserID,
+		record.RecordingID,
+		record.Status,
+		record.ActionCount,
+		record.CreatedAt,
+		record.StartedAt,
+		record.StoppedAt,
+		record.UpdatedAt,
+	)
+	if err != nil {
+		return fmt.Errorf("upsert browser recording metadata: %w", err)
+	}
+
+	return nil
+}
+
+func (s *Store) ListBrowserRecordingMetadata(ctx context.Context, applicationID string, externalBrowserID string) ([]BrowserRecordingMetadataRecord, error) {
+	rows, err := s.db.QueryContext(
+		ctx,
+		`SELECT
+			id, application_id, external_browser_id, recording_id, status, action_count,
+			created_at, started_at, stopped_at, updated_at
+		FROM browser_recordings
+		WHERE application_id = $1 AND external_browser_id = $2
+		ORDER BY created_at DESC`,
+		applicationID,
+		externalBrowserID,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("list browser recording metadata: %w", err)
+	}
+	defer rows.Close()
+
+	records := make([]BrowserRecordingMetadataRecord, 0)
+	for rows.Next() {
+		record, scanErr := scanBrowserRecordingMetadata(rows)
+		if scanErr != nil {
+			return nil, scanErr
+		}
+		records = append(records, record)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate browser recording metadata: %w", err)
+	}
+
+	return records, nil
+}
+
+func (s *Store) GetBrowserRecordingMetadata(ctx context.Context, applicationID string, externalBrowserID string, recordingID string) (BrowserRecordingMetadataRecord, bool, error) {
+	row := s.db.QueryRowContext(
+		ctx,
+		`SELECT
+			id, application_id, external_browser_id, recording_id, status, action_count,
+			created_at, started_at, stopped_at, updated_at
+		FROM browser_recordings
+		WHERE application_id = $1 AND external_browser_id = $2 AND recording_id = $3`,
+		applicationID,
+		externalBrowserID,
+		recordingID,
+	)
+
+	record, err := scanBrowserRecordingMetadata(row)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return BrowserRecordingMetadataRecord{}, false, nil
+		}
+
+		return BrowserRecordingMetadataRecord{}, false, fmt.Errorf("query browser recording metadata: %w", err)
+	}
+
+	return record, true, nil
+}
+
+func (s *Store) GetBrowserRecordingMetadataByRecordingID(ctx context.Context, applicationID string, recordingID string) (BrowserRecordingMetadataRecord, bool, error) {
+	row := s.db.QueryRowContext(
+		ctx,
+		`SELECT
+			id, application_id, external_browser_id, recording_id, status, action_count,
+			created_at, started_at, stopped_at, updated_at
+		FROM browser_recordings
+		WHERE application_id = $1 AND recording_id = $2
+		ORDER BY updated_at DESC
+		LIMIT 1`,
+		applicationID,
+		recordingID,
+	)
+
+	record, err := scanBrowserRecordingMetadata(row)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return BrowserRecordingMetadataRecord{}, false, nil
+		}
+
+		return BrowserRecordingMetadataRecord{}, false, fmt.Errorf("query browser recording metadata by recording id: %w", err)
+	}
+
+	return record, true, nil
+}
+
 type scanner interface {
 	Scan(dest ...any) error
 }
@@ -755,6 +883,30 @@ func scanBrowserSession(scanTarget scanner) (BrowserSessionRecord, error) {
 	}
 	record.ClosedAt = nullableTimePtr(closedAt)
 
+	return record, nil
+}
+
+func scanBrowserRecordingMetadata(scanTarget scanner) (BrowserRecordingMetadataRecord, error) {
+	var record BrowserRecordingMetadataRecord
+	var stoppedAt sql.NullTime
+
+	err := scanTarget.Scan(
+		&record.ID,
+		&record.ApplicationID,
+		&record.ExternalBrowserID,
+		&record.RecordingID,
+		&record.Status,
+		&record.ActionCount,
+		&record.CreatedAt,
+		&record.StartedAt,
+		&stoppedAt,
+		&record.UpdatedAt,
+	)
+	if err != nil {
+		return BrowserRecordingMetadataRecord{}, fmt.Errorf("scan browser recording metadata: %w", err)
+	}
+
+	record.StoppedAt = nullableTimePtr(stoppedAt)
 	return record, nil
 }
 

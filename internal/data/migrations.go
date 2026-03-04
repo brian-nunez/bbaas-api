@@ -66,6 +66,22 @@ var schemaMigrations = []string{
 		FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE,
 		CHECK(status IN ('RUNNING', 'COMPLETED'))
 	)`,
+	`CREATE TABLE IF NOT EXISTS browser_recordings (
+		id TEXT PRIMARY KEY,
+		application_id TEXT NOT NULL,
+		external_browser_id TEXT NOT NULL,
+		recording_id TEXT NOT NULL,
+		status TEXT NOT NULL,
+		action_count INTEGER NOT NULL DEFAULT 0,
+		created_at TIMESTAMP NOT NULL,
+		started_at TIMESTAMP NOT NULL,
+		stopped_at TIMESTAMP,
+		updated_at TIMESTAMP NOT NULL,
+		FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE,
+		FOREIGN KEY (external_browser_id) REFERENCES browser_sessions(external_browser_id) ON DELETE CASCADE,
+		UNIQUE(application_id, external_browser_id, recording_id),
+		CHECK(status IN ('recording', 'stopped'))
+	)`,
 	`CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id)`,
 	`CREATE INDEX IF NOT EXISTS idx_sessions_token_hash ON sessions(token_hash)`,
 	`CREATE INDEX IF NOT EXISTS idx_applications_owner_user_id ON applications(owner_user_id)`,
@@ -73,6 +89,8 @@ var schemaMigrations = []string{
 	`CREATE INDEX IF NOT EXISTS idx_api_keys_key_hash ON api_keys(key_hash)`,
 	`CREATE INDEX IF NOT EXISTS idx_browser_sessions_application_id ON browser_sessions(application_id)`,
 	`CREATE INDEX IF NOT EXISTS idx_browser_sessions_status ON browser_sessions(status)`,
+	`CREATE INDEX IF NOT EXISTS idx_browser_recordings_application_browser ON browser_recordings(application_id, external_browser_id)`,
+	`CREATE INDEX IF NOT EXISTS idx_browser_recordings_recording_id ON browser_recordings(recording_id)`,
 }
 
 func RunMigrations(ctx context.Context, db *sql.DB) error {

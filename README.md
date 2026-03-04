@@ -52,9 +52,25 @@ Base path: `/api/v1`
 - `GET /browsers/:id` (auth): fetch browser details
 - `POST /browsers/:id/keepalive` (auth): extend idle timeout
 - `DELETE /browsers/:id` (auth): close browser
+- `POST /browsers/:id/recordings` (auth): start recording
+- `POST /browsers/:id/recordings/:rid/stop` (auth): stop recording
+- `GET /browsers/:id/recordings` (auth): list recordings for a browser
+- `GET /browsers/:id/recordings/:rid/export` (auth): export recording JSON
+- `GET /recordings/:rid` (auth): get recording by recording ID
+- `GET /recordings/:rid/export` (auth): export by recording ID
+- `POST /recordings/:rid/replay` (auth): replay by recording ID into target browser
 
 Authentication:
 - `Authorization: Bearer <api_token>` or `X-API-Key: <api_token>`
+
+Recording example:
+
+```bash
+curl -X POST "http://localhost:8080/api/v1/browsers/brw_123/recordings" \
+  -H "Authorization: Bearer bka_..." \
+  -H "Content-Type: application/json" \
+  -d '{"redactionMode":"maskInputs","includeScroll":true,"includeKeys":true}'
+```
 
 Web UI flows:
 - `GET /register`, `POST /register`

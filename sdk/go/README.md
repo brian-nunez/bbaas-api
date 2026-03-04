@@ -28,6 +28,29 @@ if err != nil {
 }
 
 fmt.Println(spawned.Browser.CDPURL)
+
+started, err := client.StartRecording(ctx, spawned.Browser.ID, bbaas.StartRecordingRequest{
+    RedactionMode: "maskInputs",
+})
+if err != nil {
+    panic(err)
+}
+
+fmt.Println(started.Recording.ID)
+
+recording, err := client.GetRecording(ctx, started.Recording.ID)
+if err != nil {
+    panic(err)
+}
+
+replayed, err := client.ReplayRecording(ctx, recording.ID, bbaas.ReplayRecordingRequest{
+    BrowserID: spawned.Browser.ID,
+})
+if err != nil {
+    panic(err)
+}
+
+fmt.Println(replayed.Replay.ExecutedActions)
 ```
 
 ## Methods
@@ -37,6 +60,13 @@ fmt.Println(spawned.Browser.CDPURL)
 - `GetBrowser`
 - `KeepAliveBrowser`
 - `CloseBrowser`
+- `StartRecording`
+- `StopRecording`
+- `ListRecordings`
+- `ExportRecording`
+- `GetRecording`
+- `ExportRecordingByID`
+- `ReplayRecording`
 
 ## Auth
 
