@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -16,8 +17,7 @@ func main() {
 	port := getenvOrDefault("PORT", "8080")
 	cdpManagerBaseURL := getenvOrDefault("CDP_MANAGER_BASE_URL", "http://127.0.0.1:8081")
 	cdpPublicBaseURL := getenvOrDefault("CDP_PUBLIC_BASE_URL", "")
-	dbDriver := getenvOrDefault("DB_DRIVER", "sqlite")
-	dbDSN := getenvOrDefault("DB_DSN", "")
+	databaseURL := getenvOrPanic("DATABASE_URL")
 
 	server, err := httpserver.Bootstrap(httpserver.BootstrapConfig{
 		StaticDirectories: map[string]string{
@@ -25,8 +25,7 @@ func main() {
 		},
 		CDPManagerBaseURL: cdpManagerBaseURL,
 		CDPPublicBaseURL:  cdpPublicBaseURL,
-		DBDriver:          dbDriver,
-		DBDSN:             dbDSN,
+		DatabaseURL:       databaseURL,
 	})
 	if err != nil {
 		log.Fatalf("could not bootstrap server: %v", err)
@@ -59,6 +58,15 @@ func getenvOrDefault(key string, fallback string) string {
 	value := os.Getenv(key)
 	if value == "" {
 		return fallback
+	}
+
+	return value
+}
+
+func getenvOrPanic(key string) string {
+	value := os.Getenv(key)
+	if strings.TrimSpace(value) == "" {
+		panic(fmt.Errorf("The environement varaible '%v' is empty", key))
 	}
 
 	return value
