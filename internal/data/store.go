@@ -373,9 +373,9 @@ func (s *Store) CreateAPIKey(ctx context.Context, record APIKeyRecord) error {
 		record.Name,
 		record.KeyPrefix,
 		record.KeyHash,
-		boolToInt(record.CanRead),
-		boolToInt(record.CanWrite),
-		boolToInt(record.CanDelete),
+		record.CanRead,
+		record.CanWrite,
+		record.CanDelete,
 		record.CreatedAt,
 		record.LastUsedAt,
 		record.RevokedAt,
@@ -467,9 +467,9 @@ func (s *Store) GetActiveAPIKeyAuthByHash(ctx context.Context, keyHash string) (
 
 	var keyRecord APIKeyRecord
 	var appRecord ApplicationRecord
-	var canRead int
-	var canWrite int
-	var canDelete int
+	var canRead bool
+	var canWrite bool
+	var canDelete bool
 	var keyLastUsedAt sql.NullTime
 	var keyRevokedAt sql.NullTime
 	err := row.Scan(
@@ -501,9 +501,9 @@ func (s *Store) GetActiveAPIKeyAuthByHash(ctx context.Context, keyHash string) (
 		return APIKeyAuthRecord{}, false, fmt.Errorf("query API key by hash: %w", err)
 	}
 
-	keyRecord.CanRead = canRead != 0
-	keyRecord.CanWrite = canWrite != 0
-	keyRecord.CanDelete = canDelete != 0
+	keyRecord.CanRead = canRead
+	keyRecord.CanWrite = canWrite
+	keyRecord.CanDelete = canDelete
 	keyRecord.LastUsedAt = nullableTimePtr(keyLastUsedAt)
 	keyRecord.RevokedAt = nullableTimePtr(keyRevokedAt)
 
@@ -523,7 +523,7 @@ func (s *Store) CreateBrowserSession(ctx context.Context, record BrowserSessionR
 		record.Status,
 		record.CDPURL,
 		record.CDPHTTPURL,
-		boolToInt(record.Headless),
+		record.Headless,
 		nullableString(record.SpawnTaskProcess),
 		nullableInt(record.SpawnedByWorkerID),
 		record.CreatedAt,
@@ -556,7 +556,7 @@ func (s *Store) UpdateBrowserSessionHeartbeat(ctx context.Context, applicationID
 		updated.CDPURL,
 		updated.CDPHTTPURL,
 		updated.IdleTimeout,
-		boolToInt(updated.Headless),
+		updated.Headless,
 		applicationID,
 		externalBrowserID,
 	)
@@ -686,9 +686,9 @@ type scanner interface {
 
 func scanAPIKey(scanTarget scanner) (APIKeyRecord, error) {
 	var key APIKeyRecord
-	var canRead int
-	var canWrite int
-	var canDelete int
+	var canRead bool
+	var canWrite bool
+	var canDelete bool
 	var lastUsedAt sql.NullTime
 	var revokedAt sql.NullTime
 
@@ -709,9 +709,9 @@ func scanAPIKey(scanTarget scanner) (APIKeyRecord, error) {
 		return APIKeyRecord{}, fmt.Errorf("scan API key: %w", err)
 	}
 
-	key.CanRead = canRead != 0
-	key.CanWrite = canWrite != 0
-	key.CanDelete = canDelete != 0
+	key.CanRead = canRead
+	key.CanWrite = canWrite
+	key.CanDelete = canDelete
 	key.LastUsedAt = nullableTimePtr(lastUsedAt)
 	key.RevokedAt = nullableTimePtr(revokedAt)
 
@@ -720,7 +720,7 @@ func scanAPIKey(scanTarget scanner) (APIKeyRecord, error) {
 
 func scanBrowserSession(scanTarget scanner) (BrowserSessionRecord, error) {
 	var record BrowserSessionRecord
-	var headless int
+	var headless bool
 	var spawnTaskProcess sql.NullString
 	var spawnedByWorkerID sql.NullInt64
 	var closedAt sql.NullTime
@@ -745,7 +745,7 @@ func scanBrowserSession(scanTarget scanner) (BrowserSessionRecord, error) {
 		return BrowserSessionRecord{}, err
 	}
 
-	record.Headless = headless != 0
+	record.Headless = headless
 	if spawnTaskProcess.Valid {
 		record.SpawnTaskProcess = spawnTaskProcess.String
 	}
@@ -781,12 +781,4 @@ func nullableInt(value *int) any {
 	}
 
 	return *value
-}
-
-func boolToInt(value bool) int {
-	if value {
-		return 1
-	}
-
-	return 0
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	_ "github.com/jackc/pgx/v5/stdlib"
 	_ "modernc.org/sqlite"
 )
 
@@ -52,7 +53,7 @@ func (PostgresAdapter) Name() string {
 }
 
 func (PostgresAdapter) DriverName() string {
-	return "postgres"
+	return "pgx"
 }
 
 func (PostgresAdapter) DefaultDSN() string {
@@ -70,7 +71,7 @@ func (PostgresAdapter) NormalizeDSN(input string) string {
 
 func DefaultConfig() Config {
 	return Config{
-		Driver:       "sqlite",
+		Driver:       "postgres",
 		DSN:          "",
 		MaxOpenConns: 10,
 		MaxIdleConns: 10,
@@ -79,12 +80,12 @@ func DefaultConfig() Config {
 
 func ResolveAdapter(name string) (Adapter, error) {
 	switch strings.ToLower(strings.TrimSpace(name)) {
-	case "", "sqlite":
-		return SQLiteAdapter{}, nil
-	case "postgres", "postgresql":
+	case "", "postgres", "postgresql":
 		return PostgresAdapter{}, nil
+	case "sqlite":
+		return SQLiteAdapter{}, nil
 	default:
-		return nil, fmt.Errorf("unsupported DB driver %q (supported: sqlite, postgres)", name)
+		return nil, fmt.Errorf("unsupported DB driver %q (supported: postgres)", name)
 	}
 }
 

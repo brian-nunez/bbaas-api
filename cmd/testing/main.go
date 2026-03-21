@@ -17,7 +17,7 @@ func getClient() *bbaas.Client {
 	}
 
 	client, err := bbaas.NewClient(
-		"https://bbaas.b8z.me",
+		"http://localhost:8080",
 		bbaas.WithAPIToken(apiKey),
 	)
 	if err != nil {
@@ -36,6 +36,7 @@ func main() {
 	}
 
 	cdpURL := spawned.Browser.CDPURL
+	fmt.Printf("CDP URL %v\n", cdpURL)
 
 	pw, err := playwright.Run()
 	if err != nil {

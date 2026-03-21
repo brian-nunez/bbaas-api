@@ -24,8 +24,7 @@ type BootstrapConfig struct {
 	StaticDirectories map[string]string
 	CDPManagerBaseURL string
 	CDPPublicBaseURL  string
-	DBDriver          string
-	DBDSN             string
+	DatabaseURL       string
 }
 
 type appServer struct {
@@ -52,8 +51,8 @@ func (s *appServer) Shutdown(ctx context.Context) error {
 
 func Bootstrap(config BootstrapConfig) (Server, error) {
 	db, _, err := data.Open(data.Config{
-		Driver:       config.DBDriver,
-		DSN:          config.DBDSN,
+		Driver:       "postgres",
+		DSN:          config.DatabaseURL,
 		MaxOpenConns: 10,
 		MaxIdleConns: 10,
 	})
