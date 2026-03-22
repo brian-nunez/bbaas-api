@@ -17,11 +17,33 @@ services:
       timeout: 5s
       retries: 10
 
+  postgres-cdp:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:-postgres}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-postgres}"
+      POSTGRES_DB: "${POSTGRES_DB:-bbaas-cdp}"
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./cdp-data/postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-bbaas-cdp}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+
   bbaas-cdp-manager:
     image: ${CDP_MANAGER_IMAGE:-bbaas-cdp:local}
     restart: unless-stopped
     network_mode: host
+    depends_on:
+      postgres-cdp:
+        condition: service_healthy
     environment:
+      DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5433/bbaas-cdp?sslmode=disable
       PORT: "${CDP_MANAGER_PORT:-8081}"
       CDP_BIND_HOST: "${CDP_BIND_HOST:-127.0.0.1}"
       CDP_PUBLIC_HOST: "${CDP_PUBLIC_HOST:-127.0.0.1}"
@@ -31,10 +53,7 @@ services:
       BROWSER_IDLE_TIMEOUT: "${BROWSER_IDLE_TIMEOUT:-1m}"
       BROWSER_CLEANUP_INTERVAL: "${BROWSER_CLEANUP_INTERVAL:-5s}"
       TASK_WORKER_CONCURRENCY: "${TASK_WORKER_CONCURRENCY:-4}"
-      TASK_DB_PATH: "/data/tasks.db"
       TASK_LOG_PATH: "/data/logs"
-    volumes:
-      - ./cdp-manager-data:/data
 
   bbaas-api:
     build:
