@@ -58,7 +58,7 @@ func main() {
 		log.Fatalf("could not set viewport size: %v", err)
 	}
 
-	if _, err = page.Goto("https://www.b8z.me"); err != nil {
+	if _, err = page.Goto("https://a11y.b8z.me"); err != nil {
 		log.Fatalf("could not goto: %v", err)
 	}
 
